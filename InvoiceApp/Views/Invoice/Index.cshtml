@@ -1,0 +1,512 @@
+﻿@model InvoiceApp.Models.InvoiceViewModel
+@{
+    ViewData["Title"] = "Invoice Entry";
+}
+
+@section Styles {
+    <style>
+
+        :root {
+            --bg:          #0f1117;
+            --surface:     #181c27;
+            --surface2:    #1e2233;
+            --border:      #2a2f42;
+            --border-hover:#3d4460;
+            --accent:      #f5a623;
+            --accent-dim:  rgba(245,166,35,.12);
+            --accent-glow: rgba(245,166,35,.25);
+            --text:        #e8eaf0;
+            --text-muted:  #7b82a0;
+            --text-dim:    #4a5070;
+            --success:     #2dd4bf;
+            --success-bg:  rgba(45,212,191,.1);
+            --danger:      #f87171;
+            --danger-bg:   rgba(248,113,113,.1);
+            --mono:        'DM Mono', monospace;
+            --sans:        'DM Sans', sans-serif;
+            --radius:      10px;
+            --radius-sm:   6px;
+            --shadow:      0 8px 32px rgba(0,0,0,.45);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            font-family: var(--sans);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            font-size: 14px;
+        }
+
+
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245,166,35,.06), transparent),
+                radial-gradient(ellipse 40% 30% at 90% 80%, rgba(99,102,241,.05), transparent);
+            pointer-events: none; z-index: 0;
+        }
+
+        .page-wrap { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+
+        .page-header {
+            display: flex; align-items: flex-end; justify-content: space-between;
+            margin-bottom: 2.5rem; padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap; gap: 1rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .logo-icon {
+            width: 48px; height: 48px; border-radius: var(--radius);
+            background: var(--accent-dim);
+            border: 1px solid rgba(245,166,35,.3);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+        .page-title   { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; }
+        .page-subtitle{ font-size: .8rem; color: var(--text-muted); margin-top: 2px; letter-spacing: .04em; text-transform: uppercase; }
+
+
+        .alert {
+            padding: 1rem 1.25rem; border-radius: var(--radius); margin-bottom: 1.75rem;
+            display: flex; align-items: center; gap: .75rem; font-weight: 500;
+            animation: slideDown .3s ease;
+        }
+        .alert-success { background: var(--success-bg); border: 1px solid rgba(45,212,191,.25); color: var(--success); }
+        .alert-danger  { background: var(--danger-bg);  border: 1px solid rgba(248,113,113,.25); color: var(--danger); }
+
+        @@keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 1.25rem 1.75rem;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: .75rem;
+            background: var(--surface2);
+        }
+        .card-title { font-weight: 600; font-size: .95rem; letter-spacing: .03em; color: var(--text); }
+        .card-body  { padding: 1.75rem; }
+
+
+        .btn {
+            display: inline-flex; align-items: center; gap: .45rem;
+            padding: .55rem 1.1rem; border: none; border-radius: var(--radius-sm);
+            font-family: var(--sans); font-size: .85rem; font-weight: 600;
+            cursor: pointer; transition: all .18s ease; white-space: nowrap;
+        }
+        .btn-ghost {
+            background: transparent; color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+        .btn-ghost:hover { border-color: var(--border-hover); color: var(--text); background: var(--surface2); }
+
+        .btn-add {
+            background: var(--accent-dim); color: var(--accent);
+            border: 1px solid rgba(245,166,35,.3);
+        }
+        .btn-add:hover { background: rgba(245,166,35,.2); box-shadow: 0 0 16px var(--accent-glow); }
+
+        .btn-remove {
+            background: var(--danger-bg); color: var(--danger);
+            border: 1px solid rgba(248,113,113,.2);
+            padding: .35rem .65rem; font-size: .78rem;
+        }
+        .btn-remove:hover { background: rgba(248,113,113,.2); }
+
+        .btn-submit {
+            background: var(--accent); color: #0f1117;
+            padding: .75rem 2.5rem; font-size: 1rem; font-weight: 700;
+            border-radius: var(--radius); letter-spacing: .02em;
+        }
+        .btn-submit:hover { background: #f7b83a; box-shadow: 0 4px 20px var(--accent-glow); transform: translateY(-2px); }
+        .btn-submit:active { transform: translateY(0); }
+
+
+        .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+
+        table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+
+        thead tr { background: var(--surface2); }
+        thead th {
+            padding: .85rem .75rem; text-align: center;
+            font-weight: 600; font-size: .72rem; letter-spacing: .07em;
+            text-transform: uppercase; color: var(--text-muted);
+            white-space: nowrap; border-bottom: 1px solid var(--border);
+        }
+        thead th:first-child { width: 48px; }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background .12s;
+        }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: rgba(255,255,255,.02); }
+
+        td { padding: .55rem .65rem; vertical-align: middle; text-align: center; }
+
+
+        td input[type="text"],
+        td input[type="number"] {
+            width: 100%; min-width: 75px;
+            padding: .5rem .65rem;
+            background: var(--bg); color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: var(--mono); font-size: .82rem; text-align: center;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        td input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        td input.computed {
+            background: transparent; color: var(--success);
+            border-color: transparent; font-weight: 600;
+            cursor: default;
+        }
+        td input.computed:focus { box-shadow: none; border-color: transparent; }
+
+
+        .row-num {
+            font-family: var(--mono); font-size: .75rem;
+            color: var(--text-dim); font-weight: 500;
+            width: 32px;
+        }
+
+
+        tfoot tr { background: var(--surface2); border-top: 1px solid var(--border); }
+        tfoot td {
+            padding: .85rem .75rem;
+            font-family: var(--mono); font-weight: 600;
+            color: var(--accent); font-size: .88rem;
+        }
+        tfoot .label {
+            text-align: right; font-family: var(--sans);
+            color: var(--text-muted); font-size: .75rem;
+            text-transform: uppercase; letter-spacing: .06em;
+        }
+
+
+        .empty-state td {
+            padding: 3.5rem; text-align: center;
+            color: var(--text-dim); font-style: italic; font-size: .9rem;
+        }
+        .empty-state-icon { font-size: 2rem; display: block; margin-bottom: .5rem; opacity: .4; }
+
+
+        .summary-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 1rem; margin-top: 1.5rem;
+        }
+        .summary-card {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 1.1rem 1.25rem;
+            text-align: center;
+        }
+        .summary-label { font-size: .72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .35rem; }
+        .summary-value { font-family: var(--mono); font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+        .summary-card.highlight { border-color: rgba(245,166,35,.3); background: var(--accent-dim); }
+
+
+        .form-footer {
+            display: flex; justify-content: flex-end; align-items: center;
+            margin-top: 2rem; gap: 1rem; flex-wrap: wrap;
+        }
+        .item-count-badge {
+            font-size: .8rem; color: var(--text-muted);
+            background: var(--surface2); border: 1px solid var(--border);
+            padding: .4rem .85rem; border-radius: 20px;
+            font-family: var(--mono);
+        }
+    </style>
+}
+
+<div class="page-wrap">
+
+
+    <header class="page-header">
+        <div class="header-left">
+            <div class="logo-icon">🧾</div>
+            <div>
+                <div class="page-title">Invoice Entry</div>
+                <div class="page-subtitle">Dynamic Line Item Management</div>
+            </div>
+        </div>
+    </header>
+
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            <span>✅</span> @TempData["SuccessMessage"]
+        </div>
+    }
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger">
+            <span>⚠️</span>
+            @Html.ValidationSummary(false, "", new { @class = "" })
+        </div>
+    }
+
+
+    @using (Html.BeginForm("Submit", "Invoice", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Line Items</span>
+                <button type="button" class="btn btn-add" id="btnAddRow">
+                    ＋ Add Row
+                </button>
+            </div>
+
+            <div class="card-body">
+
+                <div class="table-wrap">
+                    <table id="invoiceTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Item Code</th>
+                                <th>Qty</th>
+                                <th>Price (₹)</th>
+                                <th>Subtotal (₹)</th>
+                                <th>GST (%)</th>
+                                <th>GST Amt (₹)</th>
+                                <th>Total (₹)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            @if (Model.Items != null && Model.Items.Count > 0)
+                            {
+                                for (int i = 0; i < Model.Items.Count; i++)
+                                {
+                                    <tr>
+                                        <td class="row-num">@(i + 1)</td>
+                                        <td>@Html.TextBoxFor(m => m.Items[i].ItemCode, new { placeholder = "ITM001", @class = "" })</td>
+                                        <td>@Html.TextBoxFor(m => m.Items[i].Qty, new { type = "number", step = "0.01", min = "0", placeholder = "0", @class = "qty-input" })</td>
+                                        <td>@Html.TextBoxFor(m => m.Items[i].Price, new { type = "number", step = "0.01", min = "0", placeholder = "0.00", @class = "price-input" })</td>
+                                        <td>@Html.TextBoxFor(m => m.Items[i].Subtotal, new { @class = "computed", @readonly = "readonly" })</td>
+                                        <td>@Html.TextBoxFor(m => m.Items[i].Gst, new { type = "number", step = "0.01", min = "0", max = "100", placeholder = "18", @class = "gst-input" })</td>
+                                        <td>@Html.TextBoxFor(m => m.Items[i].GstTotal, new { @class = "computed", @readonly = "readonly" })</td>
+                                        <td>@Html.TextBoxFor(m => m.Items[i].Total, new { @class = "computed", @readonly = "readonly" })</td>
+                                        <td><button type="button" class="btn btn-remove" onclick="removeRow(this)">✕ Remove</button></td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr class="empty-state" id="emptyRow">
+                                    <td colspan="9">
+                                        <span class="empty-state-icon">📋</span>
+                                        No items added yet — click <strong>Add Row</strong> to begin
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" class="label">Grand Totals →</td>
+                                <td id="footSubtotal">₹0.00</td>
+                                <td></td>
+                                <td id="footGstTotal">₹0.00</td>
+                                <td id="footTotal">₹0.00</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <div class="summary-label">Total Subtotal</div>
+                        <div class="summary-value" id="summarySubtotal">₹0.00</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">Total GST</div>
+                        <div class="summary-value" id="summaryGst">₹0.00</div>
+                    </div>
+                    <div class="summary-card highlight">
+                        <div class="summary-label">Grand Total</div>
+                        <div class="summary-value" id="summaryTotal">₹0.00</div>
+                    </div>
+                </div>
+
+
+                <div class="form-footer">
+                    <span class="item-count-badge" id="itemCountBadge">0 items</span>
+                    <button type="button" class="btn btn-ghost" onclick="clearAll()">🗑 Clear All</button>
+                    <button type="submit" class="btn btn-submit">Submit Invoice →</button>
+                </div>
+
+            </div>
+        </div>
+    }
+
+</div>
+
+@section Scripts {
+    <script>
+
+        const round2 = n => Math.round((parseFloat(n) || 0) * 100) / 100;
+        const currency = n => '₹' + round2(n).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+
+
+        function buildRow(idx) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="row-num">${idx + 1}</td>
+                <td><input type="text"   name="Items[${idx}].ItemCode" placeholder="ITM001" /></td>
+                <td><input type="number" name="Items[${idx}].Qty"      class="qty-input"   step="0.01" min="0" placeholder="0"    value="1" /></td>
+                <td><input type="number" name="Items[${idx}].Price"    class="price-input" step="0.01" min="0" placeholder="0.00" value="0" /></td>
+                <td><input type="number" name="Items[${idx}].Subtotal" class="computed"    readonly value="0" /></td>
+                <td><input type="number" name="Items[${idx}].Gst"      class="gst-input"   step="0.01" min="0" max="100" placeholder="18" value="18" /></td>
+                <td><input type="number" name="Items[${idx}].GstTotal" class="computed"    readonly value="0" /></td>
+                <td><input type="number" name="Items[${idx}].Total"    class="computed"    readonly value="0" /></td>
+                <td><button type="button" class="btn btn-remove" onclick="removeRow(this)">✕ Remove</button></td>
+            `;
+            return tr;
+        }
+
+        
+        function calcRow(tr) {
+            const qty      = round2(tr.querySelector('.qty-input').value);
+            const price    = round2(tr.querySelector('.price-input').value);
+            const gst      = round2(tr.querySelector('.gst-input').value);
+            const subtotal = round2(qty * price);
+            const gstTotal = round2((subtotal * gst) / 100);
+            const total    = round2(subtotal + gstTotal);
+
+            tr.querySelector('.computed:nth-of-type(1)') 
+                ?? tr.querySelectorAll('.computed')[0];
+            tr.querySelectorAll('.computed')[0].value = subtotal;
+            tr.querySelectorAll('.computed')[1].value = gstTotal;
+            tr.querySelectorAll('.computed')[2].value = total;
+        }
+
+        
+        function recalcTotals() {
+            const rows = [...document.querySelectorAll('#tableBody tr:not(.empty-state)')];
+            let sumSub = 0, sumGst = 0, sumTotal = 0;
+
+            rows.forEach(tr => {
+                sumSub   += round2(tr.querySelectorAll('.computed')[0]?.value);
+                sumGst   += round2(tr.querySelectorAll('.computed')[1]?.value);
+                sumTotal += round2(tr.querySelectorAll('.computed')[2]?.value);
+            });
+
+            document.getElementById('footSubtotal').textContent   = currency(sumSub);
+            document.getElementById('footGstTotal').textContent   = currency(sumGst);
+            document.getElementById('footTotal').textContent      = currency(sumTotal);
+            document.getElementById('summarySubtotal').textContent = currency(sumSub);
+            document.getElementById('summaryGst').textContent      = currency(sumGst);
+            document.getElementById('summaryTotal').textContent    = currency(sumTotal);
+
+            const count = rows.length;
+            document.getElementById('itemCountBadge').textContent = count + (count === 1 ? ' item' : ' items');
+        }
+
+        
+        function reIndex() {
+            document.querySelectorAll('#tableBody tr:not(.empty-state)').forEach((tr, i) => {
+                tr.querySelector('.row-num').textContent = i + 1;
+                tr.querySelectorAll('input[name]').forEach(inp => {
+                    inp.name = inp.name.replace(/Items\[\d+\]/, `Items[${i}]`);
+                });
+            });
+        }
+
+        
+        function attachListeners(tr) {
+            ['qty-input', 'price-input', 'gst-input'].forEach(cls => {
+                tr.querySelector('.' + cls).addEventListener('input', () => {
+                    calcRow(tr);
+                    recalcTotals();
+                });
+            });
+        }
+
+        
+        document.getElementById('btnAddRow').addEventListener('click', () => {
+            const tbody   = document.getElementById('tableBody');
+            const emptyRow = document.getElementById('emptyRow');
+            if (emptyRow) emptyRow.remove();
+
+            const idx = tbody.querySelectorAll('tr').length;
+            const tr  = buildRow(idx);
+            tbody.appendChild(tr);
+
+            calcRow(tr);
+            recalcTotals();
+            attachListeners(tr);
+
+            tr.querySelector('input[type="text"]').focus();
+
+            
+            tr.style.opacity = '0';
+            requestAnimationFrame(() => {
+                tr.style.transition = 'opacity .25s ease';
+                tr.style.opacity = '1';
+            });
+        });
+
+        
+        function removeRow(btn) {
+            const tbody = document.getElementById('tableBody');
+            const tr    = btn.closest('tr');
+
+            tr.style.transition = 'opacity .2s ease';
+            tr.style.opacity = '0';
+            setTimeout(() => {
+                tr.remove();
+                reIndex();
+                recalcTotals();
+
+                if (!tbody.querySelector('tr')) {
+                    const empty = document.createElement('tr');
+                    empty.className = 'empty-state';
+                    empty.id = 'emptyRow';
+                    empty.innerHTML = `<td colspan="9"><span class="empty-state-icon">📋</span>No items added yet — click <strong>Add Row</strong> to begin</td>`;
+                    tbody.appendChild(empty);
+                }
+            }, 200);
+        }
+
+        
+        function clearAll() {
+            if (!confirm('Remove all rows?')) return;
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            const empty = document.createElement('tr');
+            empty.className = 'empty-state';
+            empty.id = 'emptyRow';
+            empty.innerHTML = `<td colspan="9"><span class="empty-state-icon">📋</span>No items added yet — click <strong>Add Row</strong> to begin</td>`;
+            tbody.appendChild(empty);
+            recalcTotals();
+        }
+
+        
+        document.querySelectorAll('#tableBody tr:not(.empty-state)').forEach(tr => {
+            attachListeners(tr);
+        });
+        recalcTotals();
+    </script>
+}
